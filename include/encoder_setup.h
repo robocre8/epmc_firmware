@@ -9,9 +9,9 @@ public:
   int clkPin, dirPin;
   float pulsePerRev;
   volatile long tickCount;
-  float prevAngPos, angPos, angVel, freqPerTick, frequency;
-  volatile unsigned long oldFreqTime, checkFreqTime, freqSampleTime=5000;
-  long testTickCount = 0;
+  float freqPerTick, frequency;
+  volatile unsigned long oldFreqTime, checkFreqTime;
+  
 
   QuadEncoder(int clk_pin, int dir_pin, float ppr) {
     clkPin = clk_pin;
@@ -30,21 +30,19 @@ public:
   }
 
   float getAngPos() {
+    long ticks;
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
-      return (2.00 * PI * (float)tickCount) / pulsePerRev;
-    }  
-  }
-
-  float getAbsAngPosDeg() {
-    ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
-      return absAngDeg((2.00 * PI * (float)tickCount) / pulsePerRev);
+      ticks = tickCount;
     }
+    return (2.00 * PI * (float)ticks) / pulsePerRev; 
   }
 
   float getAngVel() {
+    float freq;
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
-      return 2.00 * PI * frequency;
+      freq = frequency;
     }
+    return 2.00 * PI * freq;
   }
 
   void setStopFreqInUs(unsigned long freq){
@@ -67,10 +65,8 @@ public:
 
 
 private:
-  float absAngDeg(float incAngRad) {
-    float incAngDeg = incAngRad * 180.0 / PI;
-    return (int)incAngDeg % 360;
-  }
+  unsigned long freqSampleTime=5000;
+  
 };
 
 
