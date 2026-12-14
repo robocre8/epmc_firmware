@@ -2,6 +2,8 @@
 #include "command_functions.h"
 #include "serial_comm.h"
 
+
+
 /*-------------- CUSTOM DELAY FUNCTION ----------------*/
 void delayMs(int ms) {
   for (int i = 0; i < ms; i += 1) {
@@ -9,9 +11,6 @@ void delayMs(int ms) {
   }
 }
 /*------------------------------------------------------*/
-
-
-
 
 
 /*-------------- ENCODER SETUP ----------------*/
@@ -87,14 +86,6 @@ void pidInit()
 
 
 
-
-
-// //////////////////////////////////////
-// #include "EMC2_uno_eeprom_setup.h"
-// #include "EMC2_serial_i2c_comm_api.h"
-// //////////////////////////////////////
-
-
 unsigned long serialCommTime, serialCommTimeInterval = 8; //ms -> (1000/sampleTime) hz
 
 void setup() {
@@ -119,19 +110,15 @@ void setup() {
   Serial.begin(115200);
   Serial.setTimeout(2);
   
-  // Wire.begin(getI2CADDRESS());                
-  // Wire.onReceive(i2cSlaveReceiveData);
-  // Wire.onRequest(i2cSlaveSendData);
-  
   encoderInit();
   velFilterInit();
   pidInit();
 
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
-  delay(1000);
+  delay(750);
   digitalWrite(LED_PIN, HIGH);
-  delay(1000);
+  delay(750);
   digitalWrite(LED_PIN, LOW);
   
   serialCommTime = millis();
@@ -196,9 +183,6 @@ void loop() {
 
   if ((now - serialCommTime) >= serialCommTimeInterval) {
     recieve_and_send_data();
-    // Serial.println(enc[0].tickCount);
-    // Serial.println(enc[1].tickCount);
-    // Serial.println();
     serialCommTime = millis();
   }
 

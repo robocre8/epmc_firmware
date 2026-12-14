@@ -122,10 +122,16 @@ int rdir[num_of_motors] = {
   1,
 };
 
-// // maximum motor velocity that can be commanded
+// maximum motor velocity (in rad/sec) that can be commanded
 float maxVel[num_of_motors] = {
   10.0,
   10.0,
+};
+
+// minimum motor velocity (in rad/sec) that can be commanded
+float minVel[num_of_motors] = {
+  1.5,
+  1.5,
 };
 
 // for command timeout.
@@ -187,10 +193,21 @@ enum CommandID : uint8_t {
 //--------------- serial and i2c communication functions ----------------//
 float writeSpeed(float v0, float v1)
 {
+  float tVel;
   float targetVel[num_of_motors] = {v0, v1};
   for (int i = 0; i < num_of_motors; i += 1)
   {
-    float tVel = constrain(targetVel[i], -1.00 * maxVel[i], maxVel[i]);
+
+    if(targetVel[i] < -minVel[i] || targetVel[i] > minVel[i]){
+      tVel = constrain(targetVel[i], -maxVel[i], maxVel[i]);
+    } else if(targetVel[i] < -0.1){
+      tVel = -minVel[i];
+    } else if(targetVel[i] > 0.1){
+      tVel = minVel[i];
+    } else {
+      tVel = 0.0;
+    }
+
     target[i] = (float)rdir[i] * tVel;
   }
   cmdVelTimeout = millis();
@@ -491,28 +508,20 @@ float getNumOfMotors()
 }
 
 
-
-// #include "i2c_comm.h"
-// float setI2cAddress(int address)
-// {
-//   if((address <= 0) || (address > 255)){
-//     return 0.0;
-//   }
-//   else {
-//     i2cAddress = (uint8_t)address;
-//     storage.begin(params_ns, false);
-//     storage.putUChar(i2cAddress_key, i2cAddress);
-//     storage.end();
-
-//     Wire.begin(i2cAddress);
-
-//     return 1.0;
-//   }
-// }
-// float getI2cAddress()
-// {
-//   return (float)i2cAddress;
-// }
+float setI2cAddress(int address)
+{
+  if((address <= 0) || (address > 255)){
+    return 0.0;
+  }
+  else {
+    i2cAddress = (uint8_t)address;
+    return 1.0;
+  }
+}
+float getI2cAddress()
+{
+  return (float)i2cAddress;
+}
 //-------------------------------------------------------------------//
 
 
