@@ -1,32 +1,68 @@
 #ifndef ENCODER_SETUP_H
 #define ENCODER_SETUP_H
 #include <Arduino.h>
-#include "driver/periph_ctrl.h"
+#include <util/atomic.h>
 
 
 class QuadEncoder {
 public:
   int clkPin, dirPin;
+  float pulsePerRev;
   volatile long tickCount;
-  portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+  float prevAngPos, angPos, angVel, freqPerTick, frequency;
+  volatile unsigned long oldFreqTime, checkFreqTime, freqSampleTime=5000;
+  long testTickCount = 0;
 
-  QuadEncoder(int clk_pin, int dir_pin, float ppr);
+  QuadEncoder(int clk_pin, int dir_pin, float ppr) {
+    clkPin = clk_pin;
+    dirPin = dir_pin;
+    pulsePerRev = ppr;
 
-  void clearTickCounts();
-  void updateCounts();
-  long getTotalCounts();
-  float getCountsPerSec();
-  void setPulsePerRev(float ppr);
-  float getAngPos();
-  float getAngVel();
+    pinMode(clkPin, INPUT_PULLUP);
+    pinMode(dirPin, INPUT_PULLUP);
+
+    oldFreqTime = micros();
+    checkFreqTime = micros();
+  }
+
+  void setPulsePerRev(float ppr){
+    pulsePerRev = ppr;
+  }
+
+  float getAngPos() {
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
+      return (2.00 * PI * (float)tickCount) / pulsePerRev;
+    }  
+  }
+
+  float getAbsAngPosDeg() {
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
+      return absAngDeg((2.00 * PI * (float)tickCount) / pulsePerRev);
+    }
+  }
+
+  float getAngVel() {
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
+      return 2.00 * PI * frequency;
+    }
+  }
+
+  void setStopFreqInUs(unsigned long freq){
+    freqSampleTime=freq;
+  }
+  
+  void resetFrequency() {
+    if (micros() - checkFreqTime >= freqSampleTime) {
+      frequency = 0;
+    }
+  }
+
 
 private:
-  float pulsePerRev;
-  long prevTickCount;
-  long totalCount;
-  float countsPerSec;
-
-  uint64_t prev_us;
+  float absAngDeg(float incAngRad) {
+    float incAngDeg = incAngRad * 180.0 / PI;
+    return (int)incAngDeg % 360;
+  }
 };
 
 
