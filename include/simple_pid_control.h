@@ -103,14 +103,6 @@ class SimplePID {
       return outSat;
     }
 
-  private:
-    float error, errorPrev, errorInt, errorDot;
-    unsigned long lastTime = 0;
-    float kp, ki, kd;
-    float outMax, outMin, outSat, outUnsat;
-    bool outputIsClamped = false;
-    bool integratorIsOn = true;
-
     void reset() {
       error = 0.0;
       errorPrev = 0.0;
@@ -120,6 +112,14 @@ class SimplePID {
       outUnsat = 0.0;
       lastTime = 0;
     }
+
+  private:
+    float error, errorPrev, errorInt, errorDot;
+    unsigned long lastTime = 0;
+    float kp, ki, kd;
+    float outMax, outMin, outSat, outUnsat;
+    bool outputIsClamped = false;
+    bool integratorIsOn = true;
 };
 
 #endif

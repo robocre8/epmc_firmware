@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "command_functions.h"
+#include "serial_comm.h"
 
 /*-------------- CUSTOM DELAY FUNCTION ----------------*/
 void delayMs(int ms) {
@@ -94,7 +95,7 @@ void pidInit()
 // //////////////////////////////////////
 
 
-unsigned long serialCommTime, serialCommTimeInterval = 250; //ms -> (1000/sampleTime) hz
+unsigned long serialCommTime, serialCommTimeInterval = 8; //ms -> (1000/sampleTime) hz
 
 void setup() {
 
@@ -112,60 +113,93 @@ void setup() {
 
   /*---------------------------------------------------------------------------------*/
 
-  Serial.begin(115200);
-  Serial.setTimeout(2);
-  
   // // update global params with eeprom contents
   // updateGlobalParamsFromEERPOM();
-  // /////////////////////////////////////////////
-  delay(1000);
+
+  Serial.begin(115200);
+  Serial.setTimeout(2);
   
   // Wire.begin(getI2CADDRESS());                
   // Wire.onReceive(i2cSlaveReceiveData);
   // Wire.onRequest(i2cSlaveSendData);
-
-  // initLed();
-  // offLed();
-  // delay(500);
-  // onLed();
-  // delay(1000);
-  // offLed();
   
   encoderInit();
   velFilterInit();
   pidInit();
+
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+  delay(1000);
+  digitalWrite(LED_PIN, HIGH);
+  delay(1000);
+  digitalWrite(LED_PIN, LOW);
   
   serialCommTime = millis();
 }
 
 
 void loop() {
+
+  unsigned long now = millis();
+
+  /*--useful for velocity reading to check when rotation has stopped--*/
   ///// do not touch ////////
-  ///// useful for velocity reading to check when rotation has stopped
   enc[0].resetFrequency();
   enc[1].resetFrequency();
+  /*----------------------------*/
 
   filteredVel[0] = velFilter[0].filt(enc[0].getAngVel());
   filteredVel[1] = velFilter[1].filt(enc[1].getAngVel());
+  position[0] = enc[0].getAngPos();
+  position[1] = enc[1].getAngPos();
 
-  if (pidMode){
-    output[0] = pidMotor[0].compute(target[0], filteredVel[0]); // targetA is among the global params
-    output[1] = pidMotor[1].compute(target[1], filteredVel[1]); // targetB is among the global params
-
-    motor[0].sendPWM((int)output[0]);
-    motor[1].sendPWM((int)output[1]); 
+  if (pidMode)
+  {
+    for (int i = 0; i < num_of_motors; i += 1)
+    {
+      output[i] = pidMotor[i].compute(target[i], filteredVel[i]);
+      motor[i].sendPWM((int)output[i]);
+    }
   }
-  ///////////////////////////
+
+  // stop motor if target is zero.
+  if (abs(target[0]) < 0.1 && abs(target[1]) < 0.1)
+  {
+    if (pidMode == 1)
+    {
+        for (int i = 0; i < num_of_motors; i += 1)
+        {
+          target[i] = 0.0;
+          pidMotor[i].reset();
+        }
+        setPidModeFunc(0);
+    }
+  }
+  else
+  {
+    if (pidMode == 0)
+    {
+      setPidModeFunc(1);
+    }
+  }
 
 
-////////// using the serial communiaction API ////////////////////////
-  if ((millis() - serialCommTime) >= serialCommTimeInterval) {
-    // serialReceiveAndSendData();
+  if (cmdVelTimeoutInterval > 0)
+  {
+    if ((now - cmdVelTimeout) >= cmdVelTimeoutInterval)
+    {
+      if (pidMode == 1) writeSpeed(0.0, 0.0);
+      else writePWM(0, 0);
+    }
+  }
+
+
+  if ((now - serialCommTime) >= serialCommTimeInterval) {
+    recieve_and_send_data();
     // Serial.println(enc[0].tickCount);
     // Serial.println(enc[1].tickCount);
     // Serial.println();
     serialCommTime = millis();
   }
-/////////////////////////////////////////////////////////////////////
 
 }

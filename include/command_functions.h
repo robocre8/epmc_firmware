@@ -1,7 +1,22 @@
+#ifndef COMMAND_FUNCTIONS_H
+#define COMMAND_FUNCTIONS_H
+#include <Arduino.h>
+
 #include "l298n_motor_control.h"
 #include "encoder_setup.h"
 #include "adaptive_lowpass_filter.h"
 #include "simple_pid_control.h"
+
+
+
+
+float readFloat(const uint8_t* data, uint8_t offset) {
+  float v;
+  memcpy(&v, &data[offset], sizeof(float));
+  return v;
+}
+
+const int LED_PIN = 13;
 
 const int num_of_motors = 2;
 
@@ -40,8 +55,8 @@ QuadEncoder enc[num_of_motors] = {
 // adaptive lowpass Filter
 const int filterOrder = 1;
 float cutOffFreq[num_of_motors] = {
-  5.0, // motor 0 velocity filter cutoff frequency
-  5.0, // motor 1 velocity filter cutoff frequency
+  1.5, // motor 0 velocity filter cutoff frequency
+  1.5, // motor 1 velocity filter cutoff frequency
 };
 
 AdaptiveLowPassFilter velFilter[num_of_motors] = {
@@ -114,9 +129,8 @@ float maxVel[num_of_motors] = {
 };
 
 // for command timeout.
-uint64_t cmdVelTimeoutInterval = 0; // us -> (1000000/sampleTime) hz
-uint64_t cmdVelTimeout;
-bool motor_is_commanded = false;
+unsigned long cmdVelTimeoutInterval = 0; // ms -> (1000/sampleTime) hz
+unsigned long cmdVelTimeout;
 
 // initial i2cAddress
 uint8_t i2cAddress = 0x55;
@@ -179,6 +193,7 @@ float writeSpeed(float v0, float v1)
     float tVel = constrain(targetVel[i], -1.00 * maxVel[i], maxVel[i]);
     target[i] = (float)rdir[i] * tVel;
   }
+  cmdVelTimeout = millis();
   return 1.0;
 }
 
@@ -191,7 +206,7 @@ float writePWM(int pwm0, int pwm1)
       motor[i].sendPWM(rdir[i] * p);
     }
   }
-  
+  cmdVelTimeout = millis();
   return 1.0;
 }
 
@@ -240,11 +255,10 @@ float setEncoderPPR(int motor_no, float ppr)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 0.0;
 
-  // enc_ppr[motor_no] = ppr;
+  enc_ppr[motor_no] = ppr;
   // storage.begin(params_ns, false);
   // storage.putFloat(ppr_key[motor_no], enc_ppr[motor_no]);
   // storage.end();
-
   enc[motor_no].setPulsePerRev(enc_ppr[motor_no]);
   return 1.0;
 }
@@ -263,11 +277,9 @@ float setMotorKp(int motor_no, float Kp)
     return 0.0;
 
   kp[motor_no] = Kp;
-
   // storage.begin(params_ns, false);
   // storage.putFloat(kp_key[motor_no], kp[motor_no]);
   // storage.end();
-
   pidMotor[motor_no].setKp(kp[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -287,11 +299,9 @@ float setMotorKi(int motor_no, float Ki)
     return 0.0;
 
   ki[motor_no] = Ki;
-
   // storage.begin(params_ns, false);
   // storage.putFloat(ki_key[motor_no], ki[motor_no]);
   // storage.end();
-
   pidMotor[motor_no].setKi(ki[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -311,11 +321,9 @@ float setMotorKd(int motor_no, float Kd)
     return 0.0;
 
   kd[motor_no] = Kd;
-
   // storage.begin(params_ns, false);
   // storage.putFloat(kd_key[motor_no], kd[motor_no]);
   // storage.end();
-
   pidMotor[motor_no].setKd(kd[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -361,11 +369,9 @@ float setCutoffFreq(int motor_no, float f0)
     return 0.0;
 
   cutOffFreq[motor_no] = f0;
-
   // storage.begin(params_ns, false);
   // storage.putFloat(cf_key[motor_no], cutOffFreq[motor_no]);
   // storage.end();
-
   velFilter[motor_no].setCutOffFreq(cutOffFreq[motor_no]);
   return 1.0;
 }
@@ -385,11 +391,9 @@ float setMaxVel(int motor_no, float max_vel)
     return 0.0;
 
   maxVel[motor_no] = fabs(max_vel);
-
   // storage.begin(params_ns, false);
   // storage.putFloat(maxVel_key[motor_no], maxVel[motor_no]);
   // storage.end();
-
   return 1.0;
 }
 float getMaxVel(int motor_no)
@@ -436,7 +440,7 @@ float getPidModeFunc()
 
 float setCmdTimeout(int timeout_ms)
 {
-  uint64_t cmdTimeout = timeout_ms;
+  unsigned long cmdTimeout = timeout_ms;
   if (cmdTimeout < 100)
   {
     cmdVelTimeoutInterval = 0;
@@ -450,7 +454,7 @@ float setCmdTimeout(int timeout_ms)
 }
 float getCmdTimeout()
 {
-  return (float)(cmdVelTimeoutInterval/1000);
+  return (float)(cmdVelTimeoutInterval);
 }
 
 
@@ -458,12 +462,12 @@ float clearDataBuffer()
 {
   for (int i = 0; i < num_of_motors; i += 1)
   {
-    // enc[i].clearTickCounts();
-    // filteredVel[i] = 0.0;
-    // unfilteredVel[i] = 0.0;
-    // target[i] = 0.0;
-    // velFilter[i].clear();
-    // pidMotor[i].begin();
+    enc[i].clearTickCounts();
+    filteredVel[i] = 0.0;
+    unfilteredVel[i] = 0.0;
+    target[i] = 0.0;
+    velFilter[i].clear();
+    pidMotor[i].begin();
   }
   return 1.0;
 }
@@ -510,3 +514,7 @@ float getNumOfMotors()
 //   return (float)i2cAddress;
 // }
 //-------------------------------------------------------------------//
+
+
+
+#endif

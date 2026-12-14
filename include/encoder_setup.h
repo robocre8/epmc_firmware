@@ -57,6 +57,14 @@ public:
     }
   }
 
+  void clearTickCounts()
+  {
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
+      tickCount=0;
+    }
+  }
+
+
 
 private:
   float absAngDeg(float incAngRad) {

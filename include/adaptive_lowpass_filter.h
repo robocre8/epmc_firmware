@@ -23,10 +23,7 @@ class AdaptiveLowPassFilter
 
       omega0 = 6.28318530718*f0;
       
-      for(int k = 0; k < order+1; k++){
-        x[k] = 0;
-        y[k] = 0;        
-      }
+      clear();
       setCoef();
     }
 
@@ -38,10 +35,7 @@ class AdaptiveLowPassFilter
 
       omega0 = 6.28318530718*f0;
       
-      for(int k = 0; k < order+1; k++){
-        x[k] = 0;
-        y[k] = 0;        
-      }
+      clear();
       setCoef();
     }
 
@@ -49,10 +43,7 @@ class AdaptiveLowPassFilter
       // f0: cutoff frequency (Hz)
       omega0 = 6.28318530718*f0;
 
-      for(int k = 0; k < order+1; k++){
-        x[k] = 0;
-        y[k] = 0;        
-      }
+      clear();
       setCoef();
     }
 
@@ -62,10 +53,7 @@ class AdaptiveLowPassFilter
       if (order < 1) order = 1;
       else if (order > 2) order = 2;
 
-      for(int k = 0; k < order+1; k++){
-        x[k] = 0;
-        y[k] = 0;        
-      }
+      clear();
       setCoef();
     }
 
@@ -117,6 +105,15 @@ class AdaptiveLowPassFilter
   
       // Return the filtered value    
       return y[0];
+    }
+
+    void clear()
+    {
+      for (int k = 0; k < order + 1; k++)
+      {
+        x[k] = 0;
+        y[k] = 0;
+      }
     }
 };
 
