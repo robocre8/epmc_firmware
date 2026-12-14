@@ -1,6 +1,7 @@
 #ifndef COMMAND_FUNCTIONS_H
 #define COMMAND_FUNCTIONS_H
 #include <Arduino.h>
+#include <EEPROM.h>
 
 #include "l298n_motor_control.h"
 #include "encoder_setup.h"
@@ -36,9 +37,9 @@ MotorControl motor[num_of_motors] = {
 int enc0_clkPin = 2, enc0_dirPin = 4;
 int enc1_clkPin = 3, enc1_dirPin = 5;
 
-int enc_ppr[num_of_motors] = {
-  1000, 
-  1000
+float enc_ppr[num_of_motors] = {
+  1000.0, 
+  1000.0
 }; // encoder pulse per rev
 
 unsigned long enc_stopFreq[num_of_motors] = {
@@ -139,10 +140,106 @@ unsigned long cmdVelTimeoutInterval = 0; // ms -> (1000/sampleTime) hz
 unsigned long cmdVelTimeout;
 
 // initial i2cAddress
-uint8_t i2cAddress = 0x55;
+int i2cAddress = 85; //0x55
 
 // for stored initialization and reset
-bool firstLoad = false;
+float firstLoad = 0.0;
+
+
+
+
+
+
+
+//--------------- eeprom storrage address 4 bytes each -----------------//
+int enc_ppr_addr[num_of_motors] = {
+  0,
+  4,
+};
+
+int cf_addr[num_of_motors] = {
+  8,
+  12,
+};
+
+int kp_addr[num_of_motors] = {
+  16,
+  20,
+};
+
+int ki_addr[num_of_motors] = {
+  24,
+  28,
+};
+
+int kd_addr[num_of_motors] = {
+  32,
+  36,
+};
+
+int rdir_addr[num_of_motors] = {
+  40,
+  44,
+};
+
+int maxVel_addr[num_of_motors] = {
+  48,
+  52,
+};
+
+int i2c_addr = 56;
+
+int firstLoad_addr = 60;
+
+
+float EEPROM_get(int eeprom_addr){
+  float val;
+  EEPROM.get(eeprom_addr, val);
+  return val;
+}
+
+
+void resetParamsInStorage(){
+  for (int i=0; i<num_of_motors; i+=1){
+    EEPROM.put(enc_ppr_addr[i], 1000.0);
+    EEPROM.put(cf_addr[i], 2.5);
+    EEPROM.put(kp_addr[i], 0.0);
+    EEPROM.put(ki_addr[i], 0.0);
+    EEPROM.put(kd_addr[i], 0.0);
+    EEPROM.put(rdir_addr[i], 1.0);
+    EEPROM.put(maxVel_addr[i], 10.0);
+  }
+  EEPROM.put(i2c_addr, 85.0);
+
+}
+
+void initParams(){
+  //check for firstLoad
+  firstLoad = EEPROM_get(firstLoad_addr);
+  if((int)firstLoad == 11){
+    resetParamsInStorage();
+    firstLoad = 0.0;
+    EEPROM.put(firstLoad_addr, firstLoad);
+  }
+
+}
+
+void loadStoredParams(){
+  initParams();
+  // load each parameter form the storage to the local variables
+
+  for (int i=0; i<num_of_motors; i+=1){
+    enc_ppr[i] = EEPROM_get(enc_ppr_addr[i]);
+    cutOffFreq[i] = EEPROM_get(cf_addr[i]);
+    kp[i] = EEPROM_get(kp_addr[i]);
+    ki[i] = EEPROM_get(ki_addr[i]);
+    kd[i] = EEPROM_get(kd_addr[i]);
+    rdir[i] = (int)EEPROM_get(rdir_addr[i]);
+    maxVel[i] = EEPROM_get(maxVel_addr[i]);
+  }
+  i2cAddress = (int)EEPROM_get(i2c_addr);
+}
+//-------------------------------------------------//
 
 
 
@@ -233,8 +330,8 @@ void readPos(float &pos0, float &pos1)
   for (int i = 0; i < num_of_motors; i += 1){
     posData[i] = rdir[i] * position[i];
   }
-  pos0 = (float)posData[0];
-  pos1 = (float)posData[1];
+  pos0 = posData[0];
+  pos1 = posData[1];
 }
 
 void readFilteredVel(float &v0, float &v1)
@@ -243,8 +340,8 @@ void readFilteredVel(float &v0, float &v1)
   for (int i = 0; i < num_of_motors; i += 1){
     velData[i] = (float)rdir[i] * filteredVel[i];
   }
-  v0 = (float)velData[0];
-  v1 = (float)velData[1];
+  v0 = velData[0];
+  v1 = velData[1];
 }
 
 void readUnfilteredVel(float &v0, float &v1)
@@ -253,8 +350,8 @@ void readUnfilteredVel(float &v0, float &v1)
   for (int i = 0; i < num_of_motors; i += 1){
     velData[i] = (float)rdir[i] * unfilteredVel[i];
   }
-  v0 = (float)velData[0];
-  v1 = (float)velData[1];
+  v0 = velData[0];
+  v1 = velData[1];
 }
 
 void readTargetVel(float &v0, float &v1)
@@ -263,8 +360,8 @@ void readTargetVel(float &v0, float &v1)
   for (int i = 0; i < num_of_motors; i += 1){
     velData[i] = (float)rdir[i] * target[i];
   }
-  v0 = (float)velData[0];
-  v1 = (float)velData[1];
+  v0 = velData[0];
+  v1 = velData[1];
 }
 
 float setEncoderPPR(int motor_no, float ppr)
@@ -273,9 +370,7 @@ float setEncoderPPR(int motor_no, float ppr)
     return 0.0;
 
   enc_ppr[motor_no] = ppr;
-  // storage.begin(params_ns, false);
-  // storage.putFloat(ppr_key[motor_no], enc_ppr[motor_no]);
-  // storage.end();
+  EEPROM.put(enc_ppr_addr[motor_no], enc_ppr[motor_no]);
   enc[motor_no].setPulsePerRev(enc_ppr[motor_no]);
   return 1.0;
 }
@@ -284,7 +379,7 @@ float getEncoderPPR(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 1000.0;
 
-  return (float)enc_ppr[motor_no];
+  return enc_ppr[motor_no];
 }
 
 
@@ -294,9 +389,7 @@ float setMotorKp(int motor_no, float Kp)
     return 0.0;
 
   kp[motor_no] = Kp;
-  // storage.begin(params_ns, false);
-  // storage.putFloat(kp_key[motor_no], kp[motor_no]);
-  // storage.end();
+  EEPROM.put(kp_addr[motor_no], kp[motor_no]);
   pidMotor[motor_no].setKp(kp[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -306,7 +399,7 @@ float getMotorKp(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 0.0;
 
-  return (float)kp[motor_no];
+  return kp[motor_no];
 }
 
 
@@ -316,9 +409,7 @@ float setMotorKi(int motor_no, float Ki)
     return 0.0;
 
   ki[motor_no] = Ki;
-  // storage.begin(params_ns, false);
-  // storage.putFloat(ki_key[motor_no], ki[motor_no]);
-  // storage.end();
+  EEPROM.put(ki_addr[motor_no], ki[motor_no]);
   pidMotor[motor_no].setKi(ki[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -328,7 +419,7 @@ float getMotorKi(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 0.0;
 
-  return (float)ki[motor_no];
+  return ki[motor_no];
 }
 
 
@@ -338,9 +429,7 @@ float setMotorKd(int motor_no, float Kd)
     return 0.0;
 
   kd[motor_no] = Kd;
-  // storage.begin(params_ns, false);
-  // storage.putFloat(kd_key[motor_no], kd[motor_no]);
-  // storage.end();
+  EEPROM.put(kd_addr[motor_no], kd[motor_no]);
   pidMotor[motor_no].setKd(kd[motor_no]);
   pidMotor[motor_no].begin();
   return 1.0;
@@ -350,7 +439,7 @@ float getMotorKd(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 0.0;
 
-  return (float)kd[motor_no];
+  return kd[motor_no];
 }
 
 
@@ -364,9 +453,7 @@ float setRdir(int motor_no, float dir)
   else
     rdir[motor_no] = -1;
 
-  // storage.begin(params_ns, false);
-  // storage.putInt(rdir_key[motor_no], rdir[motor_no]);
-  // storage.end();
+  EEPROM.put(rdir_addr[motor_no], (float)rdir[motor_no]);
 
   return 1.0;
 }
@@ -386,9 +473,7 @@ float setCutoffFreq(int motor_no, float f0)
     return 0.0;
 
   cutOffFreq[motor_no] = f0;
-  // storage.begin(params_ns, false);
-  // storage.putFloat(cf_key[motor_no], cutOffFreq[motor_no]);
-  // storage.end();
+  EEPROM.put(cf_addr[motor_no], cutOffFreq[motor_no]);
   velFilter[motor_no].setCutOffFreq(cutOffFreq[motor_no]);
   return 1.0;
 }
@@ -397,7 +482,7 @@ float getCutoffFreq(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 2.5;
 
-  return (float)cutOffFreq[motor_no];
+  return cutOffFreq[motor_no];
 }
 
 
@@ -408,9 +493,7 @@ float setMaxVel(int motor_no, float max_vel)
     return 0.0;
 
   maxVel[motor_no] = fabs(max_vel);
-  // storage.begin(params_ns, false);
-  // storage.putFloat(maxVel_key[motor_no], maxVel[motor_no]);
-  // storage.end();
+  EEPROM.put(maxVel_addr[motor_no], maxVel[motor_no]);
   return 1.0;
 }
 float getMaxVel(int motor_no)
@@ -418,7 +501,7 @@ float getMaxVel(int motor_no)
   if (motor_no<0 || motor_no>num_of_motors-1)
     return 10.0;
 
-  return (float)maxVel[motor_no];
+  return maxVel[motor_no];
 }
 
 
@@ -492,14 +575,12 @@ float clearDataBuffer()
 
 float triggerResetParams()
 {
-  // storage.begin(params_ns, false);
-  // firstLoad = true;
-  // storage.putBool(firstLoad_key, firstLoad);
-  // storage.end();
+  EEPROM.put(firstLoad_addr, 11.0);
 
   // reload to reset
   // loadStoredParams();
-  
+  // clearDataBuffer();
+
   return 1.0;
 }
 
@@ -516,7 +597,11 @@ float setI2cAddress(int address)
     return 0.0;
   }
   else {
-    i2cAddress = (uint8_t)address;
+    i2cAddress = address;
+    EEPROM.put(i2c_addr, (float)i2cAddress);
+
+    // Wire.begin(i2cAddress);
+
     return 1.0;
   }
 }

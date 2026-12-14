@@ -104,8 +104,7 @@ void setup() {
 
   /*---------------------------------------------------------------------------------*/
 
-  // // update global params with eeprom contents
-  // updateGlobalParamsFromEERPOM();
+  loadStoredParams();
 
   Serial.begin(115200);
   Serial.setTimeout(2);
@@ -135,10 +134,14 @@ void loop() {
   enc[1].resetFrequency();
   /*----------------------------*/
 
-  filteredVel[0] = velFilter[0].filt(enc[0].getAngVel());
-  filteredVel[1] = velFilter[1].filt(enc[1].getAngVel());
   position[0] = enc[0].getAngPos();
   position[1] = enc[1].getAngPos();
+
+  unfilteredVel[0] = enc[0].getAngVel();
+  unfilteredVel[1] = enc[1].getAngVel();
+
+  filteredVel[0] = velFilter[0].filt(unfilteredVel[0]);
+  filteredVel[1] = velFilter[1].filt(unfilteredVel[1]);
 
   if (pidMode)
   {

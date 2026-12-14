@@ -232,18 +232,18 @@ static inline void processCommand(uint8_t cmd, uint8_t* data) {
     }
 
 
-    // case SET_I2C_ADDR: {
-    //   float value = readFloat(data, 1);
-    //   setI2cAddress((int)value);
-    //   break;
-    // }
+    case SET_I2C_ADDR: {
+      float value = readFloat(data, 1);
+      setI2cAddress((int)value);
+      break;
+    }
 
-    // case GET_I2C_ADDR: {
-    //   float res = getI2cAddress();
-    //   Serial.write((uint8_t*)&res, sizeof(res));
-    //   needsFlush = true;
-    //   break;
-    // }
+    case GET_I2C_ADDR: {
+      float res = getI2cAddress();
+      Serial.write((uint8_t*)&res, sizeof(res));
+      needsFlush = true;
+      break;
+    }
 
 
     case RESET_PARAMS: {
