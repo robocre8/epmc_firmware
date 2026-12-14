@@ -190,7 +190,7 @@ enum CommandID : uint8_t {
 
 
 
-//--------------- serial and i2c communication functions ----------------//
+//--------------- serial communication functions ----------------//
 float writeSpeed(float v0, float v1)
 {
   float tVel;
@@ -496,8 +496,10 @@ float triggerResetParams()
   // firstLoad = true;
   // storage.putBool(firstLoad_key, firstLoad);
   // storage.end();
+
   // reload to reset
   // loadStoredParams();
+  
   return 1.0;
 }
 
