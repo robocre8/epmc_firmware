@@ -55,8 +55,8 @@ QuadEncoder enc[num_of_motors] = {
 // adaptive lowpass Filter
 const int filterOrder = 1;
 float cutOffFreq[num_of_motors] = {
-  1.5, // motor 0 velocity filter cutoff frequency
-  1.5, // motor 1 velocity filter cutoff frequency
+  2.5, // motor 0 velocity filter cutoff frequency
+  2.5, // motor 1 velocity filter cutoff frequency
 };
 
 AdaptiveLowPassFilter velFilter[num_of_motors] = {
