@@ -1,5 +1,6 @@
 #ifndef ADAPTIVE_LOWPASS_FILTER_H
 #define ADAPTIVE_LOWPASS_FILTER_H
+
 #include <Arduino.h>
 
 class AdaptiveLowPassFilter

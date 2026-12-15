@@ -108,6 +108,10 @@ void setup() {
 
   Serial.begin(115200);
   Serial.setTimeout(2);
+
+  Wire.begin(i2cAddress);
+  Wire.onReceive(onReceive);
+  Wire.onRequest(onRequest);
   
   encoderInit();
   velFilterInit();
@@ -174,6 +178,12 @@ void loop() {
   }
 
 
+  if (motor_is_commanded) {
+    cmdVelTimeout = now;
+    motor_is_commanded = false;
+  }
+
+
   if (cmdVelTimeoutInterval > 0)
   {
     if ((now - cmdVelTimeout) >= cmdVelTimeoutInterval)
@@ -186,7 +196,7 @@ void loop() {
 
   if ((now - serialCommTime) >= serialCommTimeInterval) {
     recieve_and_send_data();
-    serialCommTime = millis();
+    serialCommTime = now;
   }
 
 }

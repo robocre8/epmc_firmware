@@ -1,5 +1,6 @@
 #ifndef L298N_MOTOR_CONTROL_H
 #define L298N_MOTOR_CONTROL_H
+
 #include <Arduino.h>
 
 class MotorControl {

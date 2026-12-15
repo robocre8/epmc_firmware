@@ -1,5 +1,6 @@
 #ifndef COMMAND_FUNCTIONS_H
 #define COMMAND_FUNCTIONS_H
+
 #include <Arduino.h>
 #include <EEPROM.h>
 
@@ -144,6 +145,8 @@ int i2cAddress = 85; //0x55
 
 // for stored initialization and reset
 float firstLoad = 0.0;
+
+bool motor_is_commanded = false;
 
 
 
@@ -307,7 +310,9 @@ float writeSpeed(float v0, float v1)
 
     target[i] = (float)rdir[i] * tVel;
   }
-  cmdVelTimeout = millis();
+
+  motor_is_commanded = true;
+  // cmdVelTimeout = millis();
   return 1.0;
 }
 
@@ -320,7 +325,8 @@ float writePWM(int pwm0, int pwm1)
       motor[i].sendPWM(rdir[i] * p);
     }
   }
-  cmdVelTimeout = millis();
+  motor_is_commanded = true;
+  // cmdVelTimeout = millis();
   return 1.0;
 }
 
@@ -590,7 +596,7 @@ float getNumOfMotors()
   return (float)num_of_motors;
 }
 
-
+#include "i2c_comm.h"
 float setI2cAddress(int address)
 {
   if((address <= 0) || (address > 255)){
@@ -600,7 +606,7 @@ float setI2cAddress(int address)
     i2cAddress = address;
     EEPROM.put(i2c_addr, (float)i2cAddress);
 
-    // Wire.begin(i2cAddress);
+    Wire.begin(i2cAddress);
 
     return 1.0;
   }

@@ -1,5 +1,6 @@
 #ifndef ENCODER_SETUP_H
 #define ENCODER_SETUP_H
+
 #include <Arduino.h>
 #include <util/atomic.h>
 
