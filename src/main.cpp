@@ -110,6 +110,10 @@ void setup() {
   Serial.setTimeout(2);
 
   Wire.begin(i2cAddress);
+  // Disable internal pull-ups on SDA (A4) and SCL (A5)
+  // Since external 10k or 4.7k ohms resistor is being used
+  digitalWrite(SDA, LOW);
+  digitalWrite(SCL, LOW);
   Wire.onReceive(onReceive);
   Wire.onRequest(onRequest);
   
